@@ -1,0 +1,24 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Original Windows installer / proprietary binaries
+*.exe
+extracted/
+
+# Local user config & logs
+*.log
+config.json
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+*~

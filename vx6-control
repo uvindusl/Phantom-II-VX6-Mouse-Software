@@ -1,0 +1,8 @@
+#!/usr/bin/python3
+"""Launcher for Fantech Phantom II VX6 Linux Control."""
+
+import sys
+from vx6_control.app import main
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

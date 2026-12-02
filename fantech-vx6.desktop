@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fantech Phantom II VX6 Control
+Comment=Configure DPI, RGB lighting, buttons, and macros for Fantech Phantom II VX6
+Exec=/home/uvindu/Work/mouse-software/vx6-control
+Icon=input-mouse
+Terminal=false
+Categories=Settings;HardwareSettings;Utility;
