@@ -269,14 +269,15 @@ class VX6Device:
         direction: int = 0,
         symmetry: int = 0,
         overwrite: int = 0,
-        color_idx: int = 0,
+        cycle_color_mask: int = 0x7F,
     ) -> None:
-        """Live LED mode/brightness/speed update (0x429d60: cmd 0x13)."""
-        b2 = (led_type & 0x7F) | 0x80
-        b3 = ((brightness & 0x0F) << 4) | (speed & 0x07)
-        b4 = ((symmetry & 0x01) << 7) | ((overwrite & 0x01) << 6) | ((direction & 0x03) << 4)
-        b5 = color_idx & 0x07
-        pkt = bytes([REPORT_ID, 0x13, b2, b3, b4, b5, 0x00, 0x00])
+        """Live LED mode/brightness/speed update (0x429d60 / 0x47ecd0: cmd 0x13)."""
+        b2 = 0x80 | (cycle_color_mask & 0x7F)
+        b3 = 0x80 | ((led_type & 0x07) << 4) | (speed & 0x07)
+        b4 = ((symmetry & 0x01) << 7) | ((direction & 0x01) << 6) | ((overwrite & 0x03) << 4)
+        b5 = brightness & 0x07
+        b6 = ((led_type >> 3) & 0x01) << 7
+        pkt = bytes([REPORT_ID, 0x13, b2, b3, b4, b5, b6, 0x02])
         self.set_feature(pkt)
 
     def set_led_color_live(self, slot_idx: int, r4: int, g4: int, b4: int) -> None:
@@ -286,9 +287,54 @@ class VX6Device:
         pkt = bytes([REPORT_ID, 0x14, b2, b3, 0x00, 0x00, 0x00, 0x00])
         self.set_feature(pkt)
 
-    def apply_full_config(self, cfg: "VX6Config") -> None:
+    def get_current_dpi_stage(self) -> Optional[int]:
+        """Read current active DPI stage (0..3) from flash 0x18 if available."""
+        try:
+            blk = self.read_flash_block(0x18, 8)
+            return (blk[7] >> 2) & 0x03
+        except Exception:
+            return None
+
+    def apply_led_only(self, cfg: "VX6Config") -> None:
+        """Update LED mode, brightness, speed, and colors without changing DPI."""
+        led = cfg.led
+        en_mask = sum((1 << i) for i, s in enumerate(cfg.dpi_stages[:6]) if s.enabled)
+        dpi_stage = self.get_current_dpi_stage()
+        if dpi_stage is None:
+            dpi_stage = cfg.active_dpi_stage
+        led_blk = bytes([
+            0x00,
+            en_mask & 0x3F,
+            0x00,
+            0x00,
+            0x80 | ((led.mode & 0x07) << 4) | (((led.mode >> 3) & 0x01) << 3) | (led.speed & 0x07),
+            led.cycle_color_mask & 0x7F,
+            0x07,
+            (dpi_stage & 0x03) << 2,
+        ])
+        self.write_flash_block(0x18, led_blk)
+        for idx, col in enumerate(led.user_colors[:7]):
+            self.set_led_color_live(idx, col[0], col[1], col[2])
+        self.set_led_live(
+            led.mode,
+            led.brightness,
+            led.speed,
+            led.direction,
+            1 if led.symmetry else 0,
+            1 if led.overwrite else 0,
+            led.cycle_color_mask,
+        )
+        self.commit_apply()
+
+    def apply_full_config(self, cfg: "VX6Config", preserve_dpi: bool = False) -> None:
         """Write complete configuration (profiles, buttons, DPI, LED, macros) to mouse flash."""
         from .config_model import K_MAP_SLOTS, action_to_hw_code
+
+        active_dpi = cfg.active_dpi_stage
+        if preserve_dpi:
+            cur = self.get_current_dpi_stage()
+            if cur is not None:
+                active_dpi = cur
 
         # Block 0x00 / 0x01: header + active profile
         if self.pid == 0x1040:
@@ -345,7 +391,7 @@ class VX6Device:
         ])
         self.write_flash_block(0x10, dpi_blk)
 
-        # Block 0x18: LED mode, brightness, speed, cycle color mask, active DPI stage
+        # Block 0x18: LED mode, speed, cycle color mask, active DPI stage (0x41bac9..0x41bb70)
         led = cfg.led
         en_mask = sum((1 << i) for i, s in enumerate(cfg.dpi_stages[:6]) if s.enabled)
         led_blk = bytes([
@@ -353,10 +399,10 @@ class VX6Device:
             en_mask & 0x3F,
             0x00,
             0x00,
-            ((led.brightness & 0x07) << 4) | (led.speed & 0x07),
+            0x80 | ((led.mode & 0x07) << 4) | (((led.mode >> 3) & 0x01) << 3) | (led.speed & 0x07),
             led.cycle_color_mask & 0x7F,
-            led.mode & 0x7F,
-            (cfg.active_dpi_stage & 0x03) << 2,
+            0x07,
+            (active_dpi & 0x03) << 2,
         ])
         self.write_flash_block(0x18, led_blk)
 
@@ -386,7 +432,8 @@ class VX6Device:
         for idx, col in enumerate(led.user_colors[:7]):
             self.set_led_color_live(idx, col[0], col[1], col[2])
 
-        self.set_dpi_live(cfg.current_profile, cfg.active_dpi_stage, en_mask)
+        if not preserve_dpi:
+            self.set_dpi_live(cfg.current_profile, active_dpi, en_mask)
         self.set_led_live(
             led.mode,
             led.brightness,
@@ -394,5 +441,6 @@ class VX6Device:
             led.direction,
             1 if led.symmetry else 0,
             1 if led.overwrite else 0,
+            led.cycle_color_mask,
         )
         self.commit_apply()

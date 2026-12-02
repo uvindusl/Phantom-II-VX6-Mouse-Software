@@ -70,6 +70,7 @@ class VX6Window(Adw.ApplicationWindow):
             key=lambda aid: (BUTTON_ACTIONS[aid][0], aid),
         )
 
+        self._dpi_stage_dirty = False
         self._build_ui()
         self._refresh_device_status()
         self._sync_ui_from_config()
@@ -613,6 +614,7 @@ class VX6Window(Adw.ApplicationWindow):
         if self._rebuilding or not chk.get_active():
             return
         self.cfg.active_dpi_stage = idx
+        self._dpi_stage_dirty = True
         if self.device.connected:
             en_mask = sum((1 << i) for i, s in enumerate(self.cfg.dpi_stages) if s.enabled)
             try:
@@ -652,6 +654,7 @@ class VX6Window(Adw.ApplicationWindow):
                     self.cfg.led.direction,
                     1 if self.cfg.led.symmetry else 0,
                     1 if self.cfg.led.overwrite else 0,
+                    self.cfg.led.cycle_color_mask,
                 )
             except Exception:
                 pass
@@ -794,7 +797,8 @@ class VX6Window(Adw.ApplicationWindow):
             self._refresh_device_status()
         if self.device.connected:
             try:
-                self.device.apply_full_config(self.cfg)
+                self.device.apply_full_config(self.cfg, preserve_dpi=not self._dpi_stage_dirty)
+                self._dpi_stage_dirty = False
                 self._toast(f"Applied to mouse and saved to {saved_path}")
             except Exception as exc:
                 self._toast(f"USB write failed: {exc}")
@@ -879,7 +883,10 @@ def run_cli(args: argparse.Namespace) -> int:
         if args.brightness is not None:
             cfg.led.brightness = max(0, min(4, args.brightness))
         if args.apply:
-            dev.apply_full_config(cfg)
+            if (args.led_mode is not None or args.brightness is not None) and args.dpi_stage is None and args.profile is None:
+                dev.apply_led_only(cfg)
+            else:
+                dev.apply_full_config(cfg, preserve_dpi=(args.dpi_stage is None))
             cfg.save()
             print("Configuration applied to mouse.")
         elif args.dpi_stage is not None:

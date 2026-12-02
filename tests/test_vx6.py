@@ -39,8 +39,8 @@ class TestVX6ProtocolAndConfig(unittest.TestCase):
         dev.set_dpi_live(profile_idx=1, active_stage=3, enable_mask=0x1F)
         self.assertEqual(sent[-1], bytes([REPORT_ID, 0x61, 0x03, 0x43, 0x1F, 0x00, 0x00, 0x00]))
 
-        dev.set_led_live(led_type=7, brightness=4, speed=3, direction=1, symmetry=1, overwrite=0)
-        self.assertEqual(sent[-1], bytes([REPORT_ID, 0x13, 0x87, 0x43, 0x90, 0x00, 0x00, 0x00]))
+        dev.set_led_live(led_type=7, brightness=4, speed=3, direction=1, symmetry=1, overwrite=0, cycle_color_mask=0x7F)
+        self.assertEqual(sent[-1], bytes([REPORT_ID, 0x13, 0xFF, 0xF3, 0xC0, 0x04, 0x00, 0x02]))
 
         dev.set_led_color_live(slot_idx=2, r4=15, g4=8, b4=1)
         self.assertEqual(sent[-1], bytes([REPORT_ID, 0x14, 0x48, 0xF1, 0x00, 0x00, 0x00, 0x00]))
