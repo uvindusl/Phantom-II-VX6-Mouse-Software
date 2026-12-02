@@ -1,5 +1,8 @@
 # Fantech Phantom II VX6 — Linux Control Software
 
+<img width="1656" height="1000" alt="image" src="https://github.com/user-attachments/assets/e24631b3-34c1-436b-a36f-229f2a9452f4" />
+
+
 Native Linux (GTK4 / libadwaita + `/dev/hidraw*`) configuration software for the **Fantech Phantom II VX6** (`VID 0x30FA`, `PID 0x1040` / `0x1201`), reverse-engineered from `Phantom_II_VX6_Software_V1.0_2023032400.exe` (`Gaming Mouse 3.0.exe`).
 
 ## Features
