@@ -647,15 +647,7 @@ class VX6Window(Adw.ApplicationWindow):
         self.cfg.led.overwrite = self.led_over_sw.get_active()
         if self.device.connected:
             try:
-                self.device.set_led_live(
-                    self.cfg.led.mode,
-                    self.cfg.led.brightness,
-                    self.cfg.led.speed,
-                    self.cfg.led.direction,
-                    1 if self.cfg.led.symmetry else 0,
-                    1 if self.cfg.led.overwrite else 0,
-                    self.cfg.led.cycle_color_mask,
-                )
+                self.device.apply_led_only(self.cfg)
             except Exception:
                 pass
 

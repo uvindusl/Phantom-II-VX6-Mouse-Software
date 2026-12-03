@@ -288,10 +288,10 @@ class VX6Device:
         self.set_feature(pkt)
 
     def get_current_dpi_stage(self) -> Optional[int]:
-        """Read current active DPI stage (0..3) from flash 0x18 if available."""
+        """Read live active DPI stage (0..3) from mouse via HidD_GetFeature(0x07) (0x446dae)."""
         try:
-            blk = self.read_flash_block(0x18, 8)
-            return (blk[7] >> 2) & 0x03
+            resp = self.get_feature(REPORT_ID)
+            return (resp[6] >> 2) & 0x03
         except Exception:
             return None
 
@@ -325,6 +325,7 @@ class VX6Device:
             led.cycle_color_mask,
         )
         self.commit_apply()
+        self.set_dpi_live(cfg.current_profile, dpi_stage, en_mask)
 
     def apply_full_config(self, cfg: "VX6Config", preserve_dpi: bool = False) -> None:
         """Write complete configuration (profiles, buttons, DPI, LED, macros) to mouse flash."""
@@ -432,8 +433,6 @@ class VX6Device:
         for idx, col in enumerate(led.user_colors[:7]):
             self.set_led_color_live(idx, col[0], col[1], col[2])
 
-        if not preserve_dpi:
-            self.set_dpi_live(cfg.current_profile, active_dpi, en_mask)
         self.set_led_live(
             led.mode,
             led.brightness,
@@ -444,3 +443,4 @@ class VX6Device:
             led.cycle_color_mask,
         )
         self.commit_apply()
+        self.set_dpi_live(cfg.current_profile, active_dpi, en_mask)
