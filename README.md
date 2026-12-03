@@ -1,5 +1,7 @@
 # Fantech Phantom II VX6 — Linux Control Software
 
+<img width="200" height="200" alt="image" src="https://github.com/user-attachments/assets/685fa3db-84c1-4599-9d01-6c32fcbfd080" />
+
 <img width="1656" height="1000" alt="image" src="https://github.com/user-attachments/assets/e24631b3-34c1-436b-a36f-229f2a9452f4" />
 
 
@@ -33,4 +35,4 @@ CLI examples:
 ./vx6-control --cli --dpi-stage 2
 ./vx6-control --cli --led-mode 7 --brightness 4
 ./vx6-control --cli --apply
-```
+``` organize this readme images proply
